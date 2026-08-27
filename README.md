@@ -1,2 +1,2 @@
 # MSc-Statistics-Thesis
-This repository contains the code that can be used to recreate the results of my MSc Thesis "Projecting Mass Repulsing Optimal Transport for Unsupervised Anomaly Detection in High-Dimensions".
+This repository contains the full codebase that can be used to reproduce the results of my MSc Statistics Thesis "*Projecting Mass Repulsing Optimal Transport for Unsupervised Anomaly Detection in High-Dimensions*". The implementation, all data generation code, and LHC Olympics pre-processing is found in `src/`. I have also included example run scripts to demonstrate how to replicate the results in this thesis.

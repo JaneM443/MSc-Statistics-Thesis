@@ -2,14 +2,11 @@ from src.utils import *
 from tqdm.auto import tqdm
 from src.smrot import *
 
-##TODO for contrast i actually seem to aggregate the efforts and then normalise - double check that is
-##TODO what i have always done and explain why mt failed doing this
-## TODO remove duplicate MROT
 ## --------------------------- Define Parameters --------------------------- ##
 
-K, n_seeds   = 1000, 100      ## number of projections, experimental iterations #! if not enough, run into weighting error for gmm! even 500 isnt enough
-d_star       = 2                       ## Number of true informative dimensions (d*) 
-d_sub        = 2                        ## Dimension of projected subspace
+K, n_seeds   = 1000, 100      ## number of projections, experimental iterations 
+d_star       = 2                  ## Number of true informative dimensions (d*) 
+d_sub        = 2                             ## Dimension of projected subspace
 epsilon, sf  = 0.01, 1        ## entropic regularisation, datasize scale factor
 n, m, k  = (np.array([500, 25, 40]) * sf).astype(int)   ## scaled data and k-nn
 
@@ -68,52 +65,52 @@ types = list(label_schema.values())
 
 ## Initialise collector of all calculated scores across all projections
 method_configs = [
-#     {
-#     'name'    : "MROT",
-#     'Class'   : MROT,
-#     'bag' : False,
-#     'efforts' : False, 
-#     'fit_params': {}
-# },
-# {
-#     'name'    : "SMROT",
-#     'Class'   : SMROT,
-#     'bag' : False,
-#     'efforts' : False,
-#     'fit_params': {
-#         'fit_regression' : False, 
-#         'manually_agg': True,
-#         'd_sub' : d_sub,
-#         'bag' : False,
-#         'use_effort' : False,
-#         },
-# },
-# {
-#     'name'    : "SMROT",
-#     'Class'   : SMROT,
-#     'bag' : True,
-#     'efforts' : False,
-#     'fit_params': {
-#         'fit_regression' : False, 
-#         'manually_agg': True,
-#         'd_sub' : d_sub,
-#         'bag' : True,
-#         'use_effort' : False,
-#         },
-# },
-# {
-#     'name'    : "SMROT",
-#     'Class'   : SMROT,
-#     'bag' : True,
-#     'efforts' : True,
-#     'fit_params': {
-#         'fit_regression' : False, 
-#         'manually_agg': True,
-#         'd_sub' : d_sub,
-#         'bag' : True,
-#         'use_effort' : True,
-#         },
-# },
+    {
+    'name'    : "MROT",
+    'Class'   : MROT,
+    'bag' : False,
+    'efforts' : False, 
+    'fit_params': {}
+},
+{
+    'name'    : "SMROT",
+    'Class'   : SMROT,
+    'bag' : False,
+    'efforts' : False,
+    'fit_params': {
+        'fit_regression' : False, 
+        'manually_agg': True,
+        'd_sub' : d_sub,
+        'bag' : False,
+        'use_effort' : False,
+        },
+},
+{
+    'name'    : "SMROT",
+    'Class'   : SMROT,
+    'bag' : True,
+    'efforts' : False,
+    'fit_params': {
+        'fit_regression' : False, 
+        'manually_agg': True,
+        'd_sub' : d_sub,
+        'bag' : True,
+        'use_effort' : False,
+        },
+},
+{
+    'name'    : "SMROT",
+    'Class'   : SMROT,
+    'bag' : True,
+    'efforts' : True,
+    'fit_params': {
+        'fit_regression' : False, 
+        'manually_agg': True,
+        'd_sub' : d_sub,
+        'bag' : True,
+        'use_effort' : True,
+        },
+},
 {
     'name'    : "contrast",
     'Class'   : SMROT,
@@ -146,7 +143,7 @@ method_configs = [
 
 ## -------------------------- Set path information ------------------------- ##
 
-dir, tag = "gaussian_results2", ""    ## Note, dir renamed - relative for reproducibility 
+dir, tag = "results", ""    
 res_csv = os.path.join(dir, f"irrelevant_summary{tag}.csv")
 err_csv = os.path.join(dir, f"irrelevant_failures{tag}.csv")
 
@@ -157,9 +154,10 @@ print(f"{len(completed)} results loaded, resuming experiment...")
 
 ##! -------------------------- Experimental loop -------------------------- !##
 for data_generator in tqdm(
-    [generate_independent_clusters], #generate_moons
+    [generate_independent_clusters], 
     desc = "Generator"
     ):
+
     ## Update parameters for current loop
     data_params['generator']                = data_generator
     exp_params['label_params']['generator'] = make_pretty(
@@ -202,7 +200,8 @@ for data_generator in tqdm(
                 ## Check config is unique
                 loop_conf = list(exp_params['label_params'].values())
                 if (*loop_conf, method_config['name']) in completed: continue
-                if (*loop_conf, method_config['name'] + "_gmm_bic") in completed: continue
+                if (*loop_conf, method_config['name'] + "_gmm_bic") in completed: 
+                    continue
                 
                 try:
                     ## Initialise method and get experimental results
@@ -216,27 +215,38 @@ for data_generator in tqdm(
                             ["", "_iqr", "_mt90", "_mt99.9", "_min90"]
                             ):
                             ## Rename method
-                            exp_params['method'].name = f"{init_params['name']}{name}"
+                            exp_params['method'].name = (
+                                f"{init_params['name']}{name}"
+                            )
 
                             ## Compute normalised trimmed scores
                             all_scores = exp_params['method'].all_scores
                             scores = get_trimmed_scores(all_scores, lower, upper)
                             if exp_params['label_params']["efforts"]:
-                                scores  = exp_params['method'].compute_scores(scores) #! norm efforts
+                                scores = (
+                                    exp_params['method']
+                                    .compute_scores(scores)
+                                ) 
 
-                            ## Fit the regression model on the current aggregation
-                            exp_params['method'].fit_model(new_scores = scores)
+                            ## Fit the regression model
+                            exp_params['method'].fit_model(
+                                new_scores = scores
+                            )
 
-                            new_results, _       = evaluate_method(**(exp_params or {}))
+                            new_results, _ = evaluate_method(
+                                **(exp_params or {})
+                            )
                             append_record(res_csv, new_results)
 
                     elif init_params['name'] == "contrast":
-                        for weight_method in ["gmm", "dip"]: ##TODO note this naming logic is different
+                        for weight_method in ["gmm", "dip"]:
                             ## Rename method
-                            exp_params['method'].name = f"{init_params['name']}_{weight_method}"
+                            exp_params['method'].name = (
+                                f"{init_params['name']}_{weight_method}"
+                            )
                             
                             ## Compute contrast weighted scores
-                            all_efforts = exp_params['method'].all_scores ## Note, efforts
+                            all_efforts = exp_params['method'].all_scores
 
                             if weight_method == "dip":
                                 efforts = get_weighted_efforts(
@@ -244,11 +254,18 @@ for data_generator in tqdm(
                                     weight_method = weight_method
                                 )
 
-                                ## Fit the regression model on the current aggregation
-                                scores  = exp_params['method'].compute_scores(efforts)
-                                exp_params['method'].fit_model(new_scores = scores)
+                                ## Fit the regression model
+                                scores = (
+                                    exp_params['method']
+                                    .compute_scores(efforts)
+                                )
+                                exp_params['method'].fit_model(
+                                    new_scores = scores
+                                )
 
-                                new_results, _       = evaluate_method(**(exp_params or {}))
+                                new_results, _ = evaluate_method(
+                                    **(exp_params or {})
+                                )
                                 append_record(res_csv, new_results)
                             else:
                                 efforts_list = get_weighted_efforts(
@@ -256,16 +273,27 @@ for data_generator in tqdm(
                                     weight_method = weight_method
                                 )
                                 for i, metric in enumerate(["bic", "aic"]):
-                                    ## Fit the regression model on the current aggregation
-                                    exp_params['method'].name = f"{init_params['name']}_{weight_method}_{metric}"
-                                    scores  = exp_params['method'].compute_scores(efforts_list[i])
-                                    exp_params['method'].fit_model(new_scores = scores)
+
+                                    ## Fit the regression model 
+                                    exp_params['method'].name = (
+                                        f"{init_params['name']}"
+                                        f"_{weight_method}_{metric}"
+                                    )
+                                    scores = (
+                                        exp_params['method']
+                                        .compute_scores(efforts_list[i])
+                                    )
+                                    exp_params['method'].fit_model(
+                                        new_scores = scores
+                                    )
                                         
-                                    new_results, _       = evaluate_method(**(exp_params or {}))
+                                    new_results, _ = evaluate_method(
+                                        **(exp_params or {})
+                                    )
                                     append_record(res_csv, new_results)
 
                     else:
-                        new_results, _       = evaluate_method(**(exp_params or {}))
+                        new_results, _  = evaluate_method(**(exp_params or {}))
                         append_record(res_csv, new_results)
 
                 except Exception as error:
